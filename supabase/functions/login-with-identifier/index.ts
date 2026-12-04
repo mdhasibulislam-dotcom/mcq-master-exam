@@ -19,10 +19,15 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
     const url = Deno.env.get('SUPABASE_URL')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
-    const expectedPublicKey = Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || anonKey;
+    /* The dashboard forbids custom secrets starting with SUPABASE_, so
+       SUPABASE_PUBLISHABLE_KEY cannot be set there — only the legacy
+       SUPABASE_ANON_KEY default secret exists. The browser client sends the
+       publishable key as the apikey header, so accept either public key. */
+    const publishableKey = Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || publishableKey;
+    const allowedKeys = [publishableKey, anonKey].filter(Boolean);
     const suppliedPublicKey = req.headers.get('apikey') || '';
-    if (!expectedPublicKey || suppliedPublicKey !== expectedPublicKey) return json({ error: 'Unauthorized' }, 401);
+    if (!allowedKeys.length || !allowedKeys.includes(suppliedPublicKey)) return json({ error: 'Unauthorized' }, 401);
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     if (!url || !anonKey || !serviceKey) return json({ error: 'Server configuration missing' }, 500);
     const { identifier, password } = await req.json();
