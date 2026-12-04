@@ -1,0 +1,67 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.58.0';
+import webPush from 'npm:web-push@3.6.7';
+import { corsHeaders } from '../_shared/cors.ts';
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+});
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  try {
+    const url = Deno.env.get('SUPABASE_URL') || '';
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
+    const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') || '';
+    const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') || '';
+    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'mailto:mdhasibulislam0.4x@gmail.com';
+    if (!url || !serviceKey || !vapidPublic || !vapidPrivate) {
+      return json({ error: 'Server configuration missing' }, 500);
+    }
+
+    // Caller must be a signed-in admin.
+    const authHeader = req.headers.get('Authorization') || '';
+    const userClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ error: 'লগইন করা নেই।' }, 401);
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: profile } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    if (profile?.role !== 'admin') return json({ error: 'শুধু Admin নোটিফিকেশন পাঠাতে পারবে।' }, 403);
+
+    const { title, body, url: link, user_id } = await req.json();
+    const t = String(title || '').trim(), b = String(body || '').trim();
+    if (!t || !b) return json({ error: 'শিরোনাম ও মেসেজ দুটোই দিতে হবে।' }, 400);
+
+    let query = admin.from('push_subscriptions').select('id,endpoint,p256dh,auth');
+    if (user_id) query = query.eq('user_id', String(user_id));
+    const { data: subs, error } = await query;
+    if (error) return json({ error: error.message }, 500);
+    if (!subs || !subs.length) return json({ sent: 0, failed: 0, total: 0 });
+
+    webPush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
+    const payload = JSON.stringify({ title: t, body: b, url: link || undefined });
+    let sent = 0, failed = 0;
+    for (const s of subs) {
+      try {
+        await webPush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          payload
+        );
+        sent++;
+      } catch (e) {
+        failed++;
+        const code = (e as { statusCode?: number })?.statusCode;
+        if (code === 404 || code === 410) {
+          await admin.from('push_subscriptions').delete().eq('id', s.id);
+        }
+      }
+    }
+    return json({ sent, failed, total: subs.length });
+  } catch (_error) {
+    return json({ error: 'নোটিফিকেশন পাঠাতে সমস্যা হয়েছে। পরে আবার চেষ্টা করো।' }, 500);
+  }
+});

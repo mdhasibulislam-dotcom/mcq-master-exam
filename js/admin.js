@@ -119,4 +119,17 @@ $id('userList').onclick=e=>{const b=e.target.closest('[data-progress]');if(b)sho
 const show=v=>{$$('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));$$('.view').forEach(x=>x.classList.toggle('hidden',x.id!==v));};
 $$('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));$$('[data-jump]').forEach(b=>b.onclick=()=>show(b.dataset.jump));
 $id('searchQ').oninput=renderQuestions;$id('filterSubject').onchange=renderQuestions;$id('newQuestion').onclick=()=>openQuestion();$id('closeModal').onclick=$id('cancelModal').onclick=closeModal;
+$id('sendPush').onclick=async()=>{
+  const title=$id('pushTitle').value.trim(),body=$id('pushBody').value.trim();
+  if(!title||!body)return toast('শিরোনাম ও মেসেজ দুটোই লেখো।','error');
+  const b=$id('sendPush');b.disabled=true;b.textContent='পাঠানো হচ্ছে…';
+  try{
+    const {data,error}=await supabase.functions.invoke('send-push',{body:{title,body}});
+    if(error)throw error;
+    $id('pushSendState').textContent=`পাঠানো হয়েছে: ${data.sent} জনকে · ব্যর্থ: ${data.failed} জন।`;
+    toast(`নোটিফিকেশন পাঠানো হয়েছে (${data.sent} জন)।`);
+    $id('pushTitle').value='';$id('pushBody').value='';
+  }catch(e){toast(e.message||'পাঠানো যায়নি।','error');}
+  finally{b.disabled=false;b.textContent='সবাইকে পাঠাও';}
+};
 boot();

@@ -23,6 +23,14 @@
  <div class="two">
   <div class="card"><h3>Questions by subject</h3><div id="subjectBars"></div></div>
   <div class="card"><div class="sec-head" style="margin:0 0 6px"><h3 style="margin:0">Recent questions</h3><button class="btn btn-sm" data-jump="questions">See all</button></div><div id="recent"></div></div>
+  <div class="card" id="pushCard" style="margin-top:14px"><h3>নোটিফিকেশন পাঠাও</h3>
+   <div class="fg">
+    <label class="wide">শিরোনাম<input id="pushTitle" placeholder="যেমন: নতুন Mock Exam এসেছে"></label>
+    <label class="wide">মেসেজ<textarea id="pushBody" rows="2" placeholder="সব শিক্ষার্থীকে জানাতে চাও এমন খবর লেখো"></textarea></label>
+   </div>
+   <div style="margin-top:12px"><button class="btn btn-primary" id="sendPush">সবাইকে পাঠাও</button></div>
+   <p class="sub" id="pushSendState"></p>
+  </div>
  </div>
 </section>
 
