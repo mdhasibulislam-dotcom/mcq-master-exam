@@ -34,6 +34,11 @@ body{margin:0;font-family:Inter,'Hind Siliguri',system-ui,sans-serif;color:var(-
 .auth-submit{height:47px;border:0;border-radius:10px;background:linear-gradient(110deg,#0f766e,#119486);color:#fff;font:700 14px 'Hind Siliguri',sans-serif;cursor:pointer;box-shadow:0 7px 17px #0f766e28;transition:.2s;margin-top:7px}
 .auth-submit:hover{background:linear-gradient(110deg,#0b655e,#0f766e);transform:translateY(-1px)}.auth-submit:disabled{opacity:.65;cursor:wait;transform:none}
 .auth-submit span{font:700 17px Inter;margin-left:6px}
+.oauth-divider{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:#8a999d;font:600 11px 'Hind Siliguri',sans-serif}
+.oauth-divider::before,.oauth-divider::after{content:"";flex:1;height:1px;background:#edf1f1}
+.google-btn{width:100%;height:47px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:700 14px 'Hind Siliguri',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:.2s}
+.google-btn:hover{border-color:#c3d2d4;box-shadow:0 4px 14px #173c4412;transform:translateY(-1px)}
+.google-btn svg{width:19px;height:19px;flex:none}
 .switch-hint{text-align:center;font:13px 'Hind Siliguri',sans-serif;color:var(--muted);margin:9px 0 0}
 .password-hint{font:11px 'Hind Siliguri',sans-serif;color:#819096;margin:0 0 4px}
 .panel-foot{border-top:1px solid #edf1f1;padding-top:15px;margin:20px 0 0;text-align:center;font:11px 'Hind Siliguri',sans-serif;color:#8a999d;line-height:1.6}

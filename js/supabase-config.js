@@ -3,11 +3,11 @@
    MCQ MASTER - SUPABASE CONFIGURATION
    ========================================= */
 
-// Supabase project configuration
-const SUPABASE_URL = 'https://gmmjryvcfwrayyplhhuz.supabase.co';
+// Supabase project configuration — new project "mcq-master" (created 4 Dec 2026)
+const SUPABASE_URL = 'https://pywbcfkggrxkkcjsjdot.supabase.co';
 
 const SUPABASE_PUBLISHABLE_KEY =
-  'sb_publishable_9JOF9zgcXGKzgksgUt7xdg_92pz2Yg5';
+  'sb_publishable_hTZR99DTh10_Rld3GC6n3g_uB7kYkwK';
 
 // Check Supabase library
 if (!window.supabase || !window.supabase.createClient) {
