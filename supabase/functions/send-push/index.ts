@@ -20,7 +20,8 @@ Deno.serve(async (req) => {
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
     const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') || '';
     const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') || '';
-    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'mailto:mdhasibulislam0.4x@gmail.com';
+    /* VAPID subject: env secret থেকে নেওয়া হয়; না থাকলে সাইটের URL (কোনো personal ইমেইল নয়)। */
+    const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'https://mdhasibulislam-dotcom.github.io/mcq-master-exam/';
     if (!url || !serviceKey || !vapidPublic || !vapidPrivate) {
       return json({ error: 'Server configuration missing' }, 500);
     }
@@ -49,21 +50,26 @@ Deno.serve(async (req) => {
 
     webPush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
     const payload = JSON.stringify({ title: t, body: b, url: link || undefined });
+    /* একে একে না পাঠিয়ে ১০টা করে batch-এ পাঠানো হয় — subscriber বেশি হলেও timeout হবে না। */
+    const CONCURRENCY = 10;
     let sent = 0, failed = 0;
-    for (const s of subs) {
-      try {
-        await webPush.sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          payload
-        );
-        sent++;
-      } catch (e) {
-        failed++;
-        const code = (e as { statusCode?: number })?.statusCode;
-        if (code === 404 || code === 410) {
-          await admin.from('push_subscriptions').delete().eq('id', s.id);
+    for (let i = 0; i < subs.length; i += CONCURRENCY) {
+      const chunk = subs.slice(i, i + CONCURRENCY);
+      const results = await Promise.allSettled(chunk.map(async (s) => {
+        try {
+          await webPush.sendNotification(
+            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+            payload
+          );
+        } catch (e) {
+          const code = (e as { statusCode?: number })?.statusCode;
+          if (code === 404 || code === 410) {
+            await admin.from('push_subscriptions').delete().eq('id', s.id);
+          }
+          throw e;
         }
-      }
+      }));
+      for (const r of results) { if (r.status === 'fulfilled') sent++; else failed++; }
     }
     return json({ sent, failed, total: subs.length });
   } catch (_error) {

@@ -23,4 +23,9 @@ drop policy if exists push_subscriptions_own_delete on public.push_subscriptions
 create policy push_subscriptions_own_delete on public.push_subscriptions
   for delete to authenticated using (user_id = auth.uid());
 
-grant select, insert, delete on public.push_subscriptions to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+
+-- UPDATE policy: একই endpoint-এ আবার subscribe করলে upsert UPDATE করে।
+drop policy if exists push_subscriptions_own_update on public.push_subscriptions;
+create policy push_subscriptions_own_update on public.push_subscriptions
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());

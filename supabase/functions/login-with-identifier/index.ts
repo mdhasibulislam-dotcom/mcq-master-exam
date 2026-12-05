@@ -39,7 +39,8 @@ Deno.serve(async (req) => {
     const ipHash = await sha256(ip);
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     await admin.from('login_attempts').delete().lt('created_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
-    await admin.from('login_attempts').insert({ ip_hash: ipHash });
+    /* Rate limit শুধু ব্যর্থ চেষ্টা গোনে — সফল login গোনা হয় না, তাই shared WiFi-তে
+       ১২টা সফল login-এর পর কেউ আটকে যাবে না। ব্যর্থ হলে row insert হয়, সফল হলে মুছে যায়। */
     const { count } = await admin.from('login_attempts').select('id', { count: 'exact', head: true })
       .eq('ip_hash', ipHash).gte('created_at', new Date(Date.now() - 15 * 60 * 1000).toISOString());
     if ((count || 0) > 12) return json({ error: 'অনেকবার Login চেষ্টা হয়েছে। ১৫ মিনিট পরে আবার চেষ্টা করো।' }, 429);
@@ -50,12 +51,20 @@ Deno.serve(async (req) => {
       if (/^01[3-9]\d{8}$/.test(raw)) query = query.eq('phone', raw);
       else query = query.eq('username', raw.toLowerCase());
       const { data, error } = await query.maybeSingle();
-      if (error || !data?.email) return json({ error: 'তথ্য অথবা পাসওয়ার্ড সঠিক নয়।' }, 401);
+      if (error || !data?.email) {
+        await admin.from('login_attempts').insert({ ip_hash: ipHash });
+        return json({ error: 'তথ্য অথবা পাসওয়ার্ড সঠিক নয়।' }, 401);
+      }
       email = data.email;
     }
     const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await publicClient.auth.signInWithPassword({ email, password });
-    if (error || !data.session) return json({ error: 'তথ্য অথবা পাসওয়ার্ড সঠিক নয়।' }, 401);
+    if (error || !data.session) {
+      await admin.from('login_attempts').insert({ ip_hash: ipHash });
+      return json({ error: 'তথ্য অথবা পাসওয়ার্ড সঠিক নয়।' }, 401);
+    }
+    // সফল login: এই IP-র আগের ব্যর্থ চেষ্টার রেকর্ড মুছে যায়।
+    await admin.from('login_attempts').delete().eq('ip_hash', ipHash);
     return json({ session: data.session });
   } catch (_error) {
     return json({ error: 'Login service-এ সমস্যা হয়েছে। পরে আবার চেষ্টা করো।' }, 500);
