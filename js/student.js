@@ -1,6 +1,10 @@
 /* MCQ Master — Student panel. Exam answers are saved and graded by Supabase RPCs. */
 let me=null,questions=[],qmap=new Map(),exams=[],results=[],bookmarks=new Set(),quiz=null,timerId=null;
 const L='ABCD', opts=q=>[q.option_a,q.option_b,q.option_c,q.option_d], pct=(s,t)=>t?Math.round(s/t*100):0;
+const IC_CHECK='<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const IC_STAR='<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+const IC_STAR_O='<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+const IC_ARROW='<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const $id=id=>document.getElementById(id);
 async function boot(){try{me=await requireAuth('student');if(!me)return;$id('welcome').textContent=`স্বাগতম, ${me.first_name}`;await loadData();}catch(e){toast(e.message,'error');}}
 async function loadData(){
@@ -59,9 +63,9 @@ function tick(){if(!quiz||quiz.mode!=='exam')return;const left=Math.max(0,Math.c
 function showQuestion(){if(!quiz)return;const practice=quiz.mode==='practice',q=quiz.qs[quiz.i],locked=quiz.locked[quiz.i],chosen=practice?quiz.ans[quiz.i]:quiz.sel,last=quiz.i===quiz.qs.length-1;
  $id('progressBar').style.width=((quiz.i+1)/quiz.qs.length*100)+'%';
  const cls=i=>practice&&locked?(i===q.answer?'correct':i===chosen?'wrong':''):(chosen===i?'selected':'');
- $id('quizContent').innerHTML=`<div class="q-meta"><span class="pill">প্রশ্ন ${quiz.i+1}/${quiz.qs.length}</span><span class="pill">${esc(q.subject||'')}</span><span class="pill">${esc(q.chapter||'')}</span></div><h2 class="q-text">${esc(q.text)}</h2><div class="choices">${opts(q).map((o,i)=>`<button class="choice ${cls(i)}" data-answer="${i}" ${(practice&&locked)||quiz.saving?'disabled':''}><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>${practice&&locked?`<div class="feedback ${chosen===q.answer?'good':'bad'}"><b>${chosen===q.answer?'সঠিক উত্তর ✓':'সঠিক উত্তর: '+L[q.answer]}</b>${q.explanation?`<p>${esc(q.explanation)}</p>`:''}</div>`:''}${practice?'':'<p class="q-hint">উত্তর Submit করার পর আর বদলানো যাবে না।</p>'}<button class="btn btn-sm" id="bookmarkCurrent">${bookmarks.has(q.id)?'★ Saved':'☆ Save question'}</button>`;
+ $id('quizContent').innerHTML=`<div class="q-meta"><span class="pill">প্রশ্ন ${quiz.i+1}/${quiz.qs.length}</span><span class="pill">${esc(q.subject||'')}</span><span class="pill">${esc(q.chapter||'')}</span></div><h2 class="q-text">${esc(q.text)}</h2><div class="choices">${opts(q).map((o,i)=>`<button class="choice ${cls(i)}" data-answer="${i}" ${(practice&&locked)||quiz.saving?'disabled':''}><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>${practice&&locked?`<div class="feedback ${chosen===q.answer?'good':'bad'}"><b>${chosen===q.answer?'সঠিক উত্তর '+IC_CHECK:'সঠিক উত্তর: '+L[q.answer]}</b>${q.explanation?`<p>${esc(q.explanation)}</p>`:''}</div>`:''}${practice?'':'<p class="q-hint">উত্তর Submit করার পর আর বদলানো যাবে না।</p>'}<button class="btn btn-sm" id="bookmarkCurrent">${bookmarks.has(q.id)?IC_STAR+' Saved':IC_STAR_O+' Save question'}</button>`;
  const btn=$id('nextQuestion');
- if(practice){btn.textContent=last?'Finish practice':'পরের প্রশ্ন →';btn.disabled=!locked;}
+ if(practice){btn.innerHTML=last?'Finish practice':'পরের প্রশ্ন '+IC_ARROW;btn.disabled=!locked;}
  else{btn.textContent=quiz.saving?'Saving…':(last?'Submit & finish':'Submit answer');btn.disabled=quiz.sel===null||!!quiz.saving;}
 }
 $id('quizContent').onclick=async e=>{if(!quiz)return;const b=e.target.closest('button');if(!b)return;

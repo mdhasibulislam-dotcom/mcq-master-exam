@@ -1,6 +1,11 @@
 @import url('admin.css');
-.nav{grid-template-columns:repeat(5,1fr)}.nav button{font-size:11.5px}
-.hero{background:linear-gradient(135deg,#0f766e,#0b4f4a);color:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
+/* Student nav stays a fixed bottom bar (admin.css turns .nav into a top bar) */
+.main{padding-bottom:110px}
+.nav{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+.nav button{display:grid;justify-items:center;gap:2px;background:none;border:0;padding:7px 4px;border-radius:10px;color:var(--muted);font-size:11.5px;font-weight:600}
+.nav button.active{color:var(--brand);background:var(--brand-l)}
+.nav button .i{width:22px;height:22px}
+.hero{background:linear-gradient(135deg,#059669,#047857);color:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
 .hero h2{font-size:24px}.hero p{margin:4px 0 14px;color:#c9ebe6;font-size:15px}
 .hero .fg{background:#ffffff1f;border-radius:14px;padding:12px 14px 2px;margin-bottom:12px}.hero label{color:#e3f6f3}
 .hero .btn-primary{background:#fff;color:var(--brand-d);border-color:#fff;width:100%;padding:13px;font-size:16px}
@@ -19,7 +24,7 @@
 .q-meta{display:flex;flex-wrap:wrap;gap:6px}.q-text{font-size:20px;line-height:1.55;margin:14px 0}
 .choices{display:grid;gap:10px;margin-bottom:14px}
 .choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;background:#fff;border:2px solid var(--line);border-radius:14px;font-size:16.5px;line-height:1.45}
-.choice b{flex:none;width:30px;height:30px;border-radius:9px;background:#eaeef5;display:grid;place-items:center;font-size:14px}
+.choice b{flex:none;width:30px;height:30px;border-radius:9px;background:#e6efe9;display:grid;place-items:center;font-size:14px}
 .choice.selected{border-color:var(--brand);background:var(--brand-l)}.choice.selected b{background:var(--brand);color:#fff}
 .choice.correct{border-color:#18794e;background:var(--green-l)}.choice.correct b{background:#18794e;color:#fff}
 .choice.wrong{border-color:var(--red);background:var(--red-l)}.choice.wrong b{background:var(--red);color:#fff}
@@ -46,7 +51,7 @@
 /* ===== Exam info popup + one-question-at-a-time exam ===== */
 .exam-info .sub{margin:0 0 12px;font-weight:600;color:var(--brand-d)}
 .info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
-.info-grid>div{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#f7fafa}
+.info-grid>div{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#f6fbf8}
 .info-grid small{display:block;color:var(--muted);font-size:12px}.info-grid b{display:block;margin-top:2px;font-size:15px;overflow-wrap:anywhere}
 .rules-title{margin:16px 0 6px;font-size:15px}
 .rules{margin:0 0 14px;padding-left:20px;color:#33506d;font-size:14px;line-height:1.65}

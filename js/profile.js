@@ -28,7 +28,7 @@
 
   document.body.insertAdjacentHTML('beforeend', `
   <div id="profileModal" class="modal hidden"><div class="sheet pf-sheet">
-    <div class="sheet-head"><h2>আমার প্রোফাইল</h2><button class="btn btn-sm" id="closeProfile" aria-label="Close">✕</button></div>
+    <div class="sheet-head"><h2>আমার প্রোফাইল</h2><button class="btn btn-sm" id="closeProfile" aria-label="Close"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <form id="profileForm" novalidate>
       <div class="pf-top">
         <div class="pf-avatar" id="pAv">?</div>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f766e"><title>MCQ Master · Admin</title><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="profile.css"></head>
+<meta name="theme-color" content="#059669"><title>MCQ Master · Admin</title><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="profile.css"></head>
 <body><div class="app">
 <header class="top"><div class="who"><div class="logo">M</div><div><h1>MCQ Master Admin</h1><p id="adminName">Loading…</p></div></div><button class="btn btn-sm profile-btn" id="profileBtn" aria-label="Profile"><span class="p-av" id="headerAv">?</span><span class="p-label">Profile</span></button></header>
 
@@ -81,9 +81,9 @@
 </section>
 </main></div>
 
-<div id="deleteConfirmModal" class="modal hidden"><div class="sheet confirm-sheet"><div class="sheet-head"><h2>প্রশ্ন Delete নিশ্চিত করো</h2><button class="btn btn-sm" id="closeDeleteConfirm">✕</button></div><p id="deleteConfirmText">নির্বাচিত প্রশ্নগুলো স্থায়ীভাবে মুছে যাবে।</p><div class="form-actions"><button class="btn danger" id="confirmBulkDelete">Confirm Delete</button><button class="btn" id="cancelBulkDelete">Cancel</button></div></div></div>
+<div id="deleteConfirmModal" class="modal hidden"><div class="sheet confirm-sheet"><div class="sheet-head"><h2>প্রশ্ন Delete নিশ্চিত করো</h2><button class="btn btn-sm" id="closeDeleteConfirm"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p id="deleteConfirmText">নির্বাচিত প্রশ্নগুলো স্থায়ীভাবে মুছে যাবে।</p><div class="form-actions"><button class="btn danger" id="confirmBulkDelete">Confirm Delete</button><button class="btn" id="cancelBulkDelete">Cancel</button></div></div></div>
 <div id="questionModal" class="modal hidden"><div class="sheet">
- <div class="sheet-head"><h2 id="modalTitle">Add question</h2><button class="btn btn-sm" id="closeModal" aria-label="Close">✕</button></div>
+ <div class="sheet-head"><h2 id="modalTitle">Add question</h2><button class="btn btn-sm" id="closeModal" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <form id="questionForm">
   <label>Question<textarea id="qText" rows="3" required></textarea></label>
   <div class="fg">
@@ -100,7 +100,7 @@
  </form>
 </div></div>
 <div id="importModal" class="modal hidden"><div class="sheet">
- <div class="sheet-head"><h2>Bulk import</h2><button class="btn btn-sm" id="closeImport" aria-label="Close">✕</button></div>
+ <div class="sheet-head"><h2>Bulk import</h2><button class="btn btn-sm" id="closeImport" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <p class="sub">CSV ফাইল বেছে নাও, অথবা Excel / Google Sheet থেকে copy করে নিচে paste করো। প্রথম লাইনে কলামের নাম থাকতে হবে।</p>
  <p class="note">কলাম: text, option_a, option_b, option_c, option_d, answer (A/B/C/D), subject — আর ঐচ্ছিক: difficulty (Easy/Medium/Hard), tag, explanation</p>
  <div class="acts" style="margin:12px 0"><button class="btn btn-sm" id="csvTemplate" type="button">Download template</button>

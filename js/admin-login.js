@@ -80,7 +80,7 @@
     }
   });
 
-  // already signed in as admin → straight to the panel
+  // already signed in as admin, straight to the panel
   (async () => {
     try {
       const { data } = await client().auth.getSession();
