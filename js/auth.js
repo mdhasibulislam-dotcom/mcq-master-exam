@@ -108,20 +108,13 @@
       const keep = Boolean(remember?.checked);
       window.setAuthPersistence?.(keep);
       await c.auth.signOut({ scope: 'local' });
-      let userId;
-      if (identifier.includes('@')) {
-        /* Direct email login — works even before the login-with-identifier Edge Function is deployed. */
-        const { data, error } = await c.auth.signInWithPassword({ email: identifier, password });
-        if (error) throw error;
-        userId = data.user.id;
-      } else {
-        const { data, error } = await c.functions.invoke('login-with-identifier', { body: { identifier, password } });
-        if (error) throw error;
-        if (!data?.session) throw new Error(data?.error || 'Could not log in.');
-        const { data: sessionData, error: setError } = await c.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
-        if (setError) throw setError;
-        userId = sessionData.user.id;
-      }
+      /* সব login (ইমেইলসহ) Edge Function দিয়ে যায় — rate limit সবার জন্য একই। */
+      const { data, error } = await c.functions.invoke('login-with-identifier', { body: { identifier, password } });
+      if (error) throw error;
+      if (!data?.session) throw new Error(data?.error || 'Could not log in.');
+      const { data: sessionData, error: setError } = await c.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
+      if (setError) throw setError;
+      const userId = sessionData.user.id;
       say('Login successful. Opening dashboard…', 'success');
       await redirectByRole(userId);
     } catch (e) { console.error('Login error', e); say(readable(e), 'error'); }

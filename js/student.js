@@ -7,16 +7,28 @@ const IC_STAR_O='<svg viewBox="0 0 24 24" width="15" height="15" style="vertical
 const IC_ARROW='<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const $id=id=>document.getElementById(id);
 async function boot(){try{me=await requireAuth('student');if(!me)return;$id('welcome').textContent=`স্বাগতম, ${me.first_name}`;await loadData();}catch(e){toast(e.message,'error');}}
+async function loadAllQuestions(){
+ /* Practice pool ৫০০ করে পাতা ধরে আনা হয় — সব প্রশ্ন (৬০০+) লোড হবে। */
+ const all=[];let offset=0;
+ for(;;){
+  const {data,error}=await supabase.rpc('get_practice_questions',{p_subject:null,p_chapter:null,p_difficulty:null,p_limit:500,p_offset:offset});
+  if(error)throw error;
+  const page=data||[];all.push(...page);
+  if(page.length<500)break;
+  offset+=500;
+ }
+ return all;
+}
 async function loadData(){
  const [qs,ex,rs,bm,rank]=await Promise.all([
-  supabase.rpc('get_practice_questions',{p_subject:null,p_chapter:null,p_difficulty:null,p_limit:500}),
+  loadAllQuestions(),
   supabase.rpc('get_student_exams'),
   fetchAll(()=>supabase.from('results').select('id,exam_id,title,score,total,question_count,by_subject,created_at').order('created_at',{ascending:false}).order('id')),
   supabase.from('bookmarks').select('question_id'),
   supabase.rpc('get_student_dashboard')
  ]);
- for(const x of [qs,ex,bm,rank])if(x.error)throw x.error;
- questions=qs.data||[];qmap=new Map(questions.map(q=>[q.id,q]));exams=ex.data||[];results=rs;bookmarks=new Set((bm.data||[]).map(x=>x.question_id));render(rank.data);
+ for(const x of [ex,bm,rank])if(x.error)throw x.error;
+ questions=qs||[];qmap=new Map(questions.map(q=>[q.id,q]));exams=ex.data||[];results=rs;bookmarks=new Set((bm.data||[]).map(x=>x.question_id));render(rank.data);
 }
 const resRow=(r,i)=>`<div class="row-item"><div><b>${esc(r.title)}</b><p class="sub">${new Date(r.created_at).toLocaleString()}</p></div><div class="acts"><span class="pill ${pct(r.score,r.total)>=60?'live':'draft'}">${r.score}/${r.total} · ${pct(r.score,r.total)}%</span><button class="btn btn-sm" data-review="${r.id}">Review</button></div></div>`;
 function render(rank){
@@ -25,13 +37,23 @@ function render(rank){
  $id('totalTests').textContent=results.length;$id('totalQs').textContent=total;$id('totalCorrect').textContent=correct;$id('accuracy').textContent=pct(correct,total)+'%';
  $id('recentResults').innerHTML=results.slice(0,5).map(resRow).join('')||'<p class="empty">এখনো কোনো পরীক্ষা দাওনি।</p>';
  $id('historyList').innerHTML=results.map(resRow).join('')||'<p class="empty">কোনো result নেই।</p>';
- $id('examList').innerHTML=exams.length?exams.map(e=>{const a=examAvail(e);return `<div class="row-item"><div><b>${esc(e.name)}</b><p class="sub">${e.minutes} মিনিট · ${e.question_count} প্রশ্ন · ${esc(e.subject||'Mixed subjects')}</p><p class="sub">${a.text}</p></div><button class="btn btn-primary btn-sm" data-exam="${e.id}" ${a.ended?'disabled':''}>${a.ended?'Ended':'Participate'}</button></div>`;}).join(''):'<p class="empty">এখনো কোনো প্রকাশিত পরীক্ষা নেই।</p>';
+ $id('examList').innerHTML=exams.length?exams.map(e=>{const a=examAvail(e);const done=e.attempted;return `<div class="row-item"><div><b>${esc(e.name)}</b><p class="sub">${e.minutes} মিনিট · ${e.question_count} প্রশ্ন · ${esc(e.subject||'Mixed subjects')}</p><p class="sub">${done?'পরীক্ষা দেওয়া হয়েছে':a.text}</p></div><button class="btn btn-primary btn-sm" data-exam="${e.id}" ${a.ended||done?'disabled':''}>${done?'Completed':a.ended?'Ended':'Participate'}</button></div>`;}).join(''):'<p class="empty">এখনো কোনো প্রকাশিত পরীক্ষা নেই।</p>';
  renderSaved();renderRanking(rank);
 }
 function renderRanking(data){const m=data?.me||{};$id('myRankSummary').innerHTML=`<div class="rank-stats"><div><small>তোমার Rank</small><b>#${m.rank_no||'—'}</b><small>${m.previous_rank==null?'নতুন ranking':m.rank_change>0?`আগেরবারের চেয়ে ${m.rank_change} ধাপ এগিয়েছ`:m.rank_change<0?`${Math.abs(m.rank_change)} ধাপ পিছিয়েছ`:'Rank অপরিবর্তিত'}</small></div><div><small>মোট শিক্ষার্থী</small><b>${m.student_count||0}</b></div><div><small>মোট নম্বর</small><b>${m.total_score||0}</b></div><div><small>Average</small><b>${Number(m.avg_percent||0).toFixed(1)}%</b></div><div><small>পরীক্ষা</small><b>${m.tests||0}</b></div></div>`;
  const board=data?.leaderboard||[];$id('leaderboard').innerHTML=board.length?`<h4>Leaderboard · Top 100</h4>${board.map(x=>`<div class="rank-row ${x.id===me.id?'my-rank':''}"><b>#${x.rank_no}</b><span>${esc((x.first_name||'Student')+' '+(x.last_name||''))}</span><small>${x.tests} tests</small><strong>${x.total_score}</strong></div>`).join('')}`:'<p class="empty">Ranking দেখানোর মতো data নেই।</p>'; 
 }
-function renderSaved(){const qs=questions.filter(q=>bookmarks.has(q.id));$id('savedList').innerHTML=qs.length?qs.map(q=>`<article class="q"><header><span class="pill">${esc(q.subject)}</span><span class="pill">${esc(q.chapter||'')}</span><div class="q-actions"><button class="btn btn-sm danger" data-unsave="${q.id}">Remove</button></div></header><h3>${esc(q.text)}</h3><ol class="opts">${opts(q).map((o,i)=>`<li class="${i===q.answer?'ok':''}"><b>${L[i]}</b><span>${esc(o)}</span></li>`).join('')}</ol>${q.explanation?`<p class="note">${esc(q.explanation)}</p>`:''}</article>`).join(''):'<div class="card empty">কোনো প্রশ্ন Save করা নেই।</div>';}
+async function renderSaved(){
+ /* Saved প্রশ্ন Server থেকে আনা হয় — exam-এর প্রশ্নও দেখাবে। Sealed exam-এর
+    প্রশ্নে Answer Key দেখানো হয় না (পরীক্ষা শেষ হলে আসবে)। */
+ const box=$id('savedList');if(!box)return;
+ try{
+  const {data,error}=await supabase.rpc('get_bookmarked_questions');
+  if(error)throw error;
+  const qs=data||[];
+  box.innerHTML=qs.length?qs.map(q=>`<article class="q"><header><span class="pill">${esc(q.subject)}</span><span class="pill">${esc(q.chapter||'')}</span><div class="q-actions"><button class="btn btn-sm danger" data-unsave="${q.id}">Remove</button></div></header><h3>${esc(q.text)}</h3><ol class="opts">${opts(q).map((o,i)=>`<li class="${q.answer!=null&&i===q.answer?'ok':''}"><b>${L[i]}</b><span>${esc(o)}</span></li>`).join('')}</ol>${q.answer!=null&&q.explanation?`<p class="note">${esc(q.explanation)}</p>`:''}${q.answer==null?`<p class="note">Answer Key পরীক্ষা শেষ হওয়ার পর দেখা যাবে।</p>`:''}</article>`).join(''):'<div class="card empty">কোনো প্রশ্ন Save করা নেই।</div>';
+ }catch(e){box.innerHTML=`<p class="note">Saved প্রশ্ন load হয়নি: ${esc(e.message)}</p>`;}
+}
 const fmtDate=d=>d?new Date(d).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'—';
 function examAvail(e){const now=Date.now(),start=e.start_at?new Date(e.start_at).getTime():0,end=e.end_at?new Date(e.end_at).getTime():Infinity;
  if(now<start)return {open:false,ended:false,text:'শুরু হবে '+fmtDate(e.start_at)};
@@ -55,27 +77,30 @@ async function startScheduledExam(examId){
  const {data:qs,error:qerr}=await supabase.rpc('get_attempt_questions',{p_attempt_id:attempt.attempt_id});if(qerr)throw qerr;
  if(!qs?.length)throw new Error('এই পরীক্ষায় কোনো প্রশ্ন নেই।');clearInterval(timerId);
  quiz={mode:'exam',title:attempt.name,qs,i:0,ans:Array(qs.length).fill(null),locked:Array(qs.length).fill(false),sel:null,attemptId:attempt.attempt_id,
+  savedSel:qs.map(q=>q.saved_selected??null),
   endEpoch:Date.now()+(new Date(attempt.ends_at).getTime()-new Date(attempt.server_now).getTime()),done:false,saveQueue:Promise.resolve()};
  $id('quizTitle').textContent=attempt.name;$id('quizModal').classList.remove('hidden');tick();timerId=setInterval(()=>{if(!quiz)return;tick();},500);showQuestion();
 }
 function tick(){if(!quiz||quiz.mode!=='exam')return;const left=Math.max(0,Math.ceil((quiz.endEpoch-Date.now())/1000));$id('timer').textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;if(left<=0)finishQuiz(true);}
 /* One question at a time. Exam: choose an answer, press Submit answer, the next question appears (no Next / Skip / Previous, no number grid). */
-function showQuestion(){if(!quiz)return;const practice=quiz.mode==='practice',q=quiz.qs[quiz.i],locked=quiz.locked[quiz.i],chosen=practice?quiz.ans[quiz.i]:quiz.sel,last=quiz.i===quiz.qs.length-1;
+function showQuestion(){if(!quiz)return;const practice=quiz.mode==='practice',q=quiz.qs[quiz.i],locked=quiz.locked[quiz.i],savedSel=!practice&&quiz.savedSel?quiz.savedSel[quiz.i]:null,chosen=practice?quiz.ans[quiz.i]:(savedSel!==null?savedSel:quiz.sel),last=quiz.i===quiz.qs.length-1;
  $id('progressBar').style.width=((quiz.i+1)/quiz.qs.length*100)+'%';
  const cls=i=>practice&&locked?(i===q.answer?'correct':i===chosen?'wrong':''):(chosen===i?'selected':'');
- $id('quizContent').innerHTML=`<div class="q-meta"><span class="pill">প্রশ্ন ${quiz.i+1}/${quiz.qs.length}</span><span class="pill">${esc(q.subject||'')}</span><span class="pill">${esc(q.chapter||'')}</span></div><h2 class="q-text">${esc(q.text)}</h2><div class="choices">${opts(q).map((o,i)=>`<button class="choice ${cls(i)}" data-answer="${i}" ${(practice&&locked)||quiz.saving?'disabled':''}><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>${practice&&locked?`<div class="feedback ${chosen===q.answer?'good':'bad'}"><b>${chosen===q.answer?'সঠিক উত্তর '+IC_CHECK:'সঠিক উত্তর: '+L[q.answer]}</b>${q.explanation?`<p>${esc(q.explanation)}</p>`:''}</div>`:''}${practice?'':'<p class="q-hint">উত্তর Submit করার পর আর বদলানো যাবে না।</p>'}<button class="btn btn-sm" id="bookmarkCurrent">${bookmarks.has(q.id)?IC_STAR+' Saved':IC_STAR_O+' Save question'}</button>`;
+ $id('quizContent').innerHTML=`<div class="q-meta"><span class="pill">প্রশ্ন ${quiz.i+1}/${quiz.qs.length}</span><span class="pill">${esc(q.subject||'')}</span><span class="pill">${esc(q.chapter||'')}</span></div><h2 class="q-text">${esc(q.text)}</h2><div class="choices">${opts(q).map((o,i)=>`<button class="choice ${cls(i)}" data-answer="${i}" ${(practice&&locked)||quiz.saving||savedSel!==null?'disabled':''}><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>${practice&&locked?`<div class="feedback ${chosen===q.answer?'good':'bad'}"><b>${chosen===q.answer?'সঠিক উত্তর '+IC_CHECK:'সঠিক উত্তর: '+L[q.answer]}</b>${q.explanation?`<p>${esc(q.explanation)}</p>`:''}</div>`:''}${practice?'':savedSel!==null?'<p class="q-hint">এই প্রশ্নের উত্তর আগেই Save হয়েছে — বদলানো যাবে না।</p>':'<p class="q-hint">উত্তর Submit করার পর আর বদলানো যাবে না।</p>'}<button class="btn btn-sm" id="bookmarkCurrent">${bookmarks.has(q.id)?IC_STAR+' Saved':IC_STAR_O+' Save question'}</button>`;
  const btn=$id('nextQuestion');
  if(practice){btn.innerHTML=last?'Finish practice':'পরের প্রশ্ন '+IC_ARROW;btn.disabled=!locked;}
+ else if(savedSel!==null){btn.textContent=last?'Submit & finish':'পরের প্রশ্ন';btn.disabled=false;}
  else{btn.textContent=quiz.saving?'Saving…':(last?'Submit & finish':'Submit answer');btn.disabled=quiz.sel===null||!!quiz.saving;}
 }
 $id('quizContent').onclick=async e=>{if(!quiz)return;const b=e.target.closest('button');if(!b)return;
  if(b.dataset.answer!==undefined){if(quiz.saving)return;const sel=+b.dataset.answer;
-  if(quiz.mode==='practice'){if(quiz.locked[quiz.i])return;quiz.ans[quiz.i]=sel;quiz.locked[quiz.i]=true;}else quiz.sel=sel;
+  if(quiz.mode==='practice'){if(quiz.locked[quiz.i])return;quiz.ans[quiz.i]=sel;quiz.locked[quiz.i]=true;}else{if(quiz.savedSel&&quiz.savedSel[quiz.i]!==null)return;quiz.sel=sel;}
   showQuestion();
  }else if(b.id==='bookmarkCurrent'){const id=quiz.qs[quiz.i].id;const r=bookmarks.has(id)?await supabase.from('bookmarks').delete().eq('user_id',me.id).eq('question_id',id):await supabase.from('bookmarks').insert({user_id:me.id,question_id:id});if(r.error)return toast(r.error.message,'error');bookmarks.has(id)?bookmarks.delete(id):bookmarks.add(id);showQuestion();}
 };
 $id('nextQuestion').onclick=async()=>{if(!quiz||quiz.saving)return;const qz=quiz,last=qz.i===qz.qs.length-1;
  if(qz.mode==='practice'){if(!qz.locked[qz.i])return;if(last)return finishQuiz(false);qz.i++;showQuestion();return;}
+ if(qz.savedSel&&qz.savedSel[qz.i]!==null){if(last)return finishQuiz(false);qz.i++;showQuestion();return;}
  if(qz.sel===null)return;const q=qz.qs[qz.i],selected=qz.sel;qz.saving=true;showQuestion();
  const pending=(async()=>{const {error}=await supabase.rpc('save_exam_answer',{p_attempt_id:qz.attemptId,p_question_id:q.id,p_selected:selected});if(error)throw error;})();qz.saveQueue=pending;
  try{await pending;}catch(err){qz.saveQueue=Promise.resolve();if(quiz===qz){qz.saving=false;toast('উত্তর Server-এ Save হয়নি: '+err.message,'error');showQuestion();}return;}

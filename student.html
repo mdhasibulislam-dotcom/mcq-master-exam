@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="bn"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#059669"><title>MCQ Master</title><link rel="stylesheet" href="student.css"><link rel="stylesheet" href="profile.css"></head>
 <body><div class="app">
 <header class="top"><div class="who"><div class="logo">M</div><div><h1>MCQ Master</h1><p>Learn. Practice. Improve.</p></div></div><button class="btn btn-sm profile-btn" id="profileBtn" aria-label="Profile"><span class="p-av" id="headerAv">?</span><span class="p-label">Profile</span></button></header>
@@ -63,7 +63,7 @@
  <div class="quiz-body" id="resBody"></div>
 </div>
 <div id="toast" class="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js" integrity="sha384-WmjsOVSSw3JNqIKfmDU35+uddOzBdP9PlYIWCg7xdnVOesjWVGpRcooOVheFFwH4" crossorigin="anonymous"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/student.js"></script>

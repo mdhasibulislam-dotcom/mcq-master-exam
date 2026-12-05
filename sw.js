@@ -9,7 +9,7 @@ self.addEventListener('push', event => {
   const title = data.title || 'MCQ Master';
   const options = {
     body: data.body || '',
-    // icon.png এখনো repo-তে নেই — ফাইলটি যোগ করলে ব্রাউজার নিজে থেকেই দেখাবে।
+    // icon.png repo-তে আছে (512×512, সবুজ "M")।
     icon: data.icon || 'icon.png',
     data: { url: data.url || self.registration.scope }
   };

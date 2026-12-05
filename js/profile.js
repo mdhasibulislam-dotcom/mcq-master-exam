@@ -150,6 +150,7 @@
     e.preventDefault();
     const cur = $('#pCur').value, next = $('#pNew').value;
     if (next.length < 8) return toast('নতুন password কমপক্ষে ৮ অক্ষরের হতে হবে।', 'error');
+    if (!/[A-Z]/.test(next) || !/[0-9]/.test(next) || !/[!@#$%^&*(),.?":{}|<>]/.test(next)) return toast('নতুন password-এ কমপক্ষে একটি বড় হাতের অক্ষর, একটি সংখ্যা ও একটি বিশেষ চিহ্ন থাকতে হবে।', 'error');
     if (next !== $('#pNew2').value) return toast('নতুন password দুইটা মেলেনি।', 'error');
     if (next === cur) return toast('নতুন password আগেরটার থেকে আলাদা হতে হবে।', 'error');
     const check = await supabase.auth.signInWithPassword({ email: profile.email, password: cur });

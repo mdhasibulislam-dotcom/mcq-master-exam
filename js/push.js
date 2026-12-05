@@ -1,5 +1,8 @@
 /* MCQ Master — Web Push (student side). Service worker register, permission,
-   subscribe with the VAPID public key, and save the subscription to Supabase. */
+   subscribe with the VAPID public key, and save the subscription to Supabase.
+   IIFE-তে মোড়ানো — student.js-এর সাথে top-level নাম ($id) না মেলার জন্য। */
+(() => {
+'use strict';
 const VAPID_PUBLIC_KEY = 'BKPgqbsuE0FH1dA3LZU1o_l8Z7Tn2aLEvR0uC9Abt4FKAI2GTRUF-mHOpThe6n84xUNW7G7rkwVSBtRagThP1zo';
 
 const say = (msg, kind) => { try { if (typeof toast === 'function') toast(msg, kind || ''); } catch (_) { /* toast না থাকলে চুপচাপ */ } };
@@ -96,3 +99,4 @@ if (toggleBtn) {
   });
   refreshUI();
 }
+})();
